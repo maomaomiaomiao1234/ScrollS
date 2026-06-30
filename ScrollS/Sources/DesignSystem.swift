@@ -11,17 +11,19 @@ enum AppColor {
     static let textSecondary = Color(light: "6F6860", dark: "AEA7A0")
     static let textTertiary = Color(light: "9C948A", dark: "7C756E")
     static let divider = Color(light: "E5DDD3", dark: "403B36")
+    static let success = Color(light: "2F7D4A", dark: "69C58A")
+    static let warning = Color(light: "9A5B12", dark: "E6A95F")
 }
 
 enum AppFont {
-    static let display = Font.system(size: 32, weight: .bold, design: .serif)
-    static let displaySmall = Font.system(size: 24, weight: .bold, design: .serif)
-    static let heading = Font.system(size: 20, weight: .semibold, design: .default)
-    static let subheading = Font.system(size: 17, weight: .medium, design: .default)
-    static let body = Font.system(size: 16, weight: .regular, design: .default)
-    static let bodySmall = Font.system(size: 14, weight: .regular, design: .default)
-    static let caption = Font.system(size: 12, weight: .regular, design: .default)
-    static let captionMedium = Font.system(size: 12, weight: .medium, design: .default)
+    static let display = Font.system(.largeTitle, design: .serif).weight(.bold)
+    static let displaySmall = Font.system(.title2, design: .serif).weight(.bold)
+    static let heading = Font.system(.title3, design: .default).weight(.semibold)
+    static let subheading = Font.system(.headline, design: .default).weight(.medium)
+    static let body = Font.system(.body, design: .default)
+    static let bodySmall = Font.system(.subheadline, design: .default)
+    static let caption = Font.system(.caption, design: .default)
+    static let captionMedium = Font.system(.caption, design: .default).weight(.medium)
 }
 
 enum AppSpacing {
@@ -35,8 +37,8 @@ enum AppSpacing {
 
 enum AppRadius {
     static let s: CGFloat = 8
-    static let m: CGFloat = 12
-    static let l: CGFloat = 16
+    static let m: CGFloat = 8
+    static let l: CGFloat = 12
 }
 
 extension Color {
@@ -113,6 +115,6 @@ struct Surface<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(AppColor.surface)
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.m, style: .continuous))
-            .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+            .shadow(color: .black.opacity(0.04), radius: 8, y: 2)
     }
 }

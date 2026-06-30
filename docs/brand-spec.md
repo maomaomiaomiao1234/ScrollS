@@ -6,7 +6,7 @@ ScrollS is a quiet utility for making long screenshots from overlapping image ca
 
 - School: Functional warm minimal
 - Primary user: People assembling chat, article, app, or document screenshots into one clean PNG
-- Signature detail: The preview keeps a restrained paper-like surface while the queue exposes detected overlap values after rendering
+- Signature detail: iPhone moves directly from generation into a paper-like zoomable result, while saved shots form a persistent visual library
 
 ## Tokens
 

@@ -8,6 +8,7 @@ ScrollS 是一个使用原生 Swift / SwiftUI 实现的长截图工具，面向 
 - 使用 SwiftUI 构建界面。
 - 匹配 macOS、iPhone、iPad 三端。
 - 支持长截图生成、预览和导出。
+- 支持保存到系统照片、应用内收藏和历史展示。
 - UI 遵循 `swiftui-design-skill` 的暖中性、工具型、低干扰设计方向。
 
 ## 平台方案
@@ -28,7 +29,10 @@ macOS 后续可以扩展 ScreenCaptureKit 直连屏幕捕获模式，但该能�
 - `ScrollS/Sources/ImageStitcher.swift`: 长图拼接核心。
 - `ScrollS/Sources/StitchViewModel.swift`: 导入、排序、生成、导出状态管理。
 - `ScrollS/Sources/PNGDocument.swift`: PNG 文件导出文档类型。
+- `ScrollS/Sources/SavedLibrary.swift`: 收藏元数据、PNG 文件持久化和照片保存。
 - `Tests/ImageStitcherSmokeTest.swift`: 拼接核心 smoke test。
+- `Tests/ImageStitcherPerformanceTest.swift`: iPhone 分辨率级别的拼接性能基准。
+- `Tests/SavedLibrarySmokeTest.swift`: 收藏持久化 smoke test。
 - `docs/brand-spec.md`: UI 设计方向和 token 记录。
 
 ## 构造过程
@@ -46,12 +50,14 @@ macOS 后续可以扩展 ScreenCaptureKit 直连屏幕捕获模式，但该能�
    - 从 Photos / Files 导入图片。
    - 维护截图队列。
    - 支持删除、重排、清空。
-   - 调用拼接核心生成结果。
+   - 在后台任务调用拼接核心，并支持取消。
+   - 只常驻压缩原图数据和小缩略图，避免全尺寸图片长期占用内存。
 7. 实现 SwiftUI 界面：
+   - iPhone 使用“创建 / 收藏”双标签和底部固定主操作区。
    - `NavigationSplitView` 适配 Mac / iPad 宽屏。
    - 左侧为导入、参数、队列、操作区。
    - 右侧为生成后的长图预览。
-   - iPhone 上使用系统导航自适应为紧凑布局。
+   - iPhone 生成后立即进入结果页。
 8. 按设计 skill 补充 UI 规范：
    - 暖中性色背景。
    - 单一暖色强调色。
@@ -71,7 +77,10 @@ macOS 后续可以扩展 ScreenCaptureKit 直连屏幕捕获模式，但该能�
 - 开启智能重叠检测。
 - 关闭智能检测后使用手动重叠裁剪。
 - 生成竖向 PNG 长图。
-- 预览生成结果。
+- 预览生成结果，支持双击、捏合和按钮缩放。
+- 保存到 iPhone / iPad 系统照片。
+- 保存到应用内 Library，并支持收藏、取消收藏和删除。
+- 收藏以响应式网格展示，重启 App 后仍然保留。
 - 导出 PNG 文件。
 
 ## 关键实现
@@ -89,13 +98,15 @@ macOS 后续可以扩展 ScreenCaptureKit 直连屏幕捕获模式，但该能�
 
 `ImageStitcher.swift` 的核心流程：
 
-1. 将所有输入图片转换为 `CGImage`。
+1. 从压缩图片数据读取像素尺寸，并按目标输出宽度解码。
 2. 根据输出宽度等比缩放每张图的绘制尺寸。
 3. 对相邻图片计算重叠值。
 4. 根据总高度创建 `CGContext`。
 5. 逐张绘制图片，并扣除重叠高度。
 6. 从上下文生成最终 `CGImage`。
 7. 编码为 PNG 数据。
+
+导入、重叠检测、长图绘制、PNG 编码和收藏磁盘写入均不阻塞 SwiftUI 主线程。重叠检测只解码 96 px 灰度样本，最终绘制逐张解码并释放输入图，不会同时常驻全部全尺寸截图。最终长图预览会按 400 万像素预算单独生成，完整 PNG 仅用于保存和导出。iOS 输出限制为 3000 万像素，超过时会提示降低宽度或减少截图，避免在 iPhone 上触发高峰内存崩溃。
 
 ### 智能重叠检测
 
@@ -155,6 +166,34 @@ swiftc ScrollS/Sources/PlatformImage.swift ScrollS/Sources/ImageStitcher.swift T
 ImageStitcher smoke test passed: 200x350
 ```
 
+收藏持久化 smoke test：
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer xcrun swiftc \
+  -module-cache-path /private/tmp/ScrollSLibraryModuleCache \
+  ScrollS/Sources/SavedLibrary.swift Tests/SavedLibrarySmokeTest.swift \
+  -o /private/tmp/ScrollSLibrarySmokeTest
+/private/tmp/ScrollSLibrarySmokeTest
+```
+
+结果：
+
+```text
+SavedLibrary smoke test passed
+```
+
+高分辨率性能基准：
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer xcrun swiftc -O \
+  -module-cache-path /private/tmp/ScrollSPerfModuleCache \
+  ScrollS/Sources/PlatformImage.swift ScrollS/Sources/ImageStitcher.swift \
+  Tests/ImageStitcherPerformanceTest.swift \
+  -o /private/tmp/ScrollSStitcherPerformanceTest
+```
+
+当前参考运行会拼接 8 张 `1170x2532` 截图，输出 `1170x18996` PNG。2026-06-30 的本机 Release 运行耗时约 `0.61s`，峰值内存 footprint 约 `226MB`。
+
 ## 已知限制
 
 - 当前版本不直接滚动捕获其他 App 内容，而是导入已有截图后拼接。
@@ -167,6 +206,5 @@ ImageStitcher smoke test passed: 200x350
 - 增加 macOS ScreenCaptureKit 捕获模式。
 - 增加自动排序或截图时间排序。
 - 增加裁剪顶部状态栏 / 底部 Home 指示条选项。
-- 增加批量导出和历史记录。
 - 增加正式 AppIcon。
 - 增加 XCTest target 覆盖智能重叠检测边界情况。

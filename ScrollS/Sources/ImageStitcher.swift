@@ -8,8 +8,8 @@ struct StitchOptions: Equatable {
 }
 
 struct StitchResult {
-    let image: NativeImage
     let pngData: Data
+    let previewData: Data
     let pixelSize: CGSize
     let overlaps: [Int]
 }
@@ -38,10 +38,15 @@ enum StitchError: LocalizedError {
 }
 
 enum ImageStitcher {
+    #if os(iOS)
+    private static let maximumOutputPixels = 30_000_000
+    #else
+    private static let maximumOutputPixels = 64_000_000
+    #endif
+
     private struct PreparedImage {
-        let cgImage: CGImage
+        let data: Data
         let drawSize: CGSize
-        let scale: CGFloat
     }
 
     private struct GraySample {
@@ -50,36 +55,38 @@ enum ImageStitcher {
         let pixels: [UInt8]
     }
 
-    static func stitch(_ images: [NativeImage], options: StitchOptions) throws -> StitchResult {
-        guard !images.isEmpty else { throw StitchError.noImages }
+    static func stitch(_ imageData: [Data], options: StitchOptions) throws -> StitchResult {
+        guard !imageData.isEmpty else { throw StitchError.noImages }
+        try Task.checkCancellation()
 
-        let cgImages = try images.map { image -> CGImage in
-            guard let cgImage = PlatformImageBridge.cgImage(from: image) else {
+        let sourceDimensions = try imageData.map { data -> (width: Int, height: Int) in
+            guard let dimensions = PlatformImageBridge.pixelDimensions(from: data) else {
                 throw StitchError.unreadableImage
             }
-            return cgImage
+            return dimensions
         }
 
-        let widest = cgImages.map(\.width).max() ?? options.outputWidth
+        let widest = sourceDimensions.map(\.width).max() ?? options.outputWidth
         let outputWidth = min(max(options.outputWidth, 320), widest)
-        let prepared = cgImages.map { image in
-            let scale = CGFloat(outputWidth) / CGFloat(image.width)
-            let height = CGFloat(image.height) * scale
+        let prepared = try zip(imageData, sourceDimensions).map { pair -> PreparedImage in
+            let (data, dimensions) = pair
+            try Task.checkCancellation()
+            let scale = CGFloat(outputWidth) / CGFloat(dimensions.width)
+            let height = CGFloat(dimensions.height) * scale
             return PreparedImage(
-                cgImage: image,
-                drawSize: CGSize(width: CGFloat(outputWidth), height: height.rounded(.toNearestOrAwayFromZero)),
-                scale: scale
+                data: data,
+                drawSize: CGSize(width: CGFloat(outputWidth), height: height.rounded(.toNearestOrAwayFromZero))
             )
         }
 
-        let overlaps = calculateOverlaps(for: prepared, options: options)
+        let overlaps = try calculateOverlaps(for: prepared, options: options)
         let totalHeight = prepared.enumerated().reduce(CGFloat.zero) { partial, pair in
             let overlap = pair.offset == 0 ? 0 : CGFloat(overlaps[pair.offset - 1])
             return partial + pair.element.drawSize.height - overlap
         }
         let outputHeight = Int(totalHeight.rounded(.toNearestOrAwayFromZero))
 
-        guard outputWidth * outputHeight <= 80_000_000 else {
+        guard outputWidth * outputHeight <= maximumOutputPixels else {
             throw StitchError.outputTooLarge(width: outputWidth, height: outputHeight)
         }
 
@@ -103,14 +110,29 @@ enum ImageStitcher {
 
         var y = CGFloat(outputHeight)
         for index in prepared.indices {
-            let image = prepared[index]
+            try Task.checkCancellation()
+            let preparedImage = prepared[index]
             let overlap = index == 0 ? 0 : CGFloat(overlaps[index - 1])
-            y -= image.drawSize.height - overlap
+            y -= preparedImage.drawSize.height - overlap
 
-            context.draw(
-                image.cgImage,
-                in: CGRect(x: 0, y: y, width: image.drawSize.width, height: image.drawSize.height)
-            )
+            try autoreleasepool {
+                guard let image = PlatformImageBridge.cgImage(
+                    from: preparedImage.data,
+                    targetPixelWidth: outputWidth
+                ) else {
+                    throw StitchError.unreadableImage
+                }
+
+                context.draw(
+                    image,
+                    in: CGRect(
+                        x: 0,
+                        y: y,
+                        width: preparedImage.drawSize.width,
+                        height: preparedImage.drawSize.height
+                    )
+                )
+            }
         }
 
         guard let cgImage = context.makeImage() else {
@@ -119,30 +141,41 @@ enum ImageStitcher {
         guard let pngData = PlatformImageBridge.pngData(from: cgImage) else {
             throw StitchError.exportFailed
         }
+        guard let previewData = PlatformImageBridge.previewData(from: cgImage) else {
+            throw StitchError.renderFailed
+        }
 
         return StitchResult(
-            image: PlatformImageBridge.nativeImage(from: cgImage),
             pngData: pngData,
+            previewData: previewData,
             pixelSize: CGSize(width: outputWidth, height: outputHeight),
             overlaps: overlaps
         )
     }
 
-    private static func calculateOverlaps(for images: [PreparedImage], options: StitchOptions) -> [Int] {
+    private static func calculateOverlaps(for images: [PreparedImage], options: StitchOptions) throws -> [Int] {
         guard images.count > 1 else { return [] }
 
-        return images.indices.dropFirst().map { index in
+        var overlaps: [Int] = []
+        overlaps.reserveCapacity(images.count - 1)
+
+        for index in images.indices.dropFirst() {
+            try Task.checkCancellation()
             if options.autoDetectOverlap {
-                return detectOverlap(previous: images[index - 1], next: images[index])
+                overlaps.append(detectOverlap(previous: images[index - 1], next: images[index]))
+            } else {
+                overlaps.append(min(max(options.manualOverlap, 0), Int(images[index].drawSize.height * 0.45)))
             }
-            return min(max(options.manualOverlap, 0), Int(images[index].drawSize.height * 0.45))
         }
+        return overlaps
     }
 
     private static func detectOverlap(previous: PreparedImage, next: PreparedImage) -> Int {
         guard
-            let previousSample = makeGraySample(from: previous.cgImage, width: 96),
-            let nextSample = makeGraySample(from: next.cgImage, width: 96)
+            let previousImage = PlatformImageBridge.cgImage(from: previous.data, targetPixelWidth: 96),
+            let nextImage = PlatformImageBridge.cgImage(from: next.data, targetPixelWidth: 96),
+            let previousSample = makeGraySample(from: previousImage, width: 96),
+            let nextSample = makeGraySample(from: nextImage, width: 96)
         else {
             return 0
         }
@@ -160,6 +193,7 @@ enum ImageStitcher {
         var bestScore = Double.greatestFiniteMagnitude
 
         for overlapRows in stride(from: minimumRows, through: maximumRows, by: 4) {
+            if Task.isCancelled { return 0 }
             let score = differenceScore(previous: previousSample, next: nextSample, overlapRows: overlapRows)
             if score < bestScore {
                 bestRows = overlapRows

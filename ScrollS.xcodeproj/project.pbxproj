@@ -15,6 +15,7 @@
 		A10000000000000000000006 /* StitchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* StitchViewModel.swift */; };
 		A10000000000000000000007 /* PNGDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* PNGDocument.swift */; };
 		A10000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* Assets.xcassets */; };
+		A10000000000000000000009 /* SavedLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* SavedLibrary.swift */; };
 		A10000000000000000000011 /* ScrollSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* ScrollSApp.swift */; };
 		A10000000000000000000012 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* ContentView.swift */; };
 		A10000000000000000000013 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* DesignSystem.swift */; };
@@ -23,6 +24,7 @@
 		A10000000000000000000016 /* StitchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* StitchViewModel.swift */; };
 		A10000000000000000000017 /* PNGDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* PNGDocument.swift */; };
 		A10000000000000000000018 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* Assets.xcassets */; };
+		A10000000000000000000019 /* SavedLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* SavedLibrary.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +38,7 @@
 		A20000000000000000000008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000009 /* ScrollS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScrollS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000010 /* ScrollS Mac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ScrollS Mac.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000011 /* SavedLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedLibrary.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -66,6 +69,7 @@
 				A20000000000000000000005 /* ImageStitcher.swift */,
 				A20000000000000000000006 /* StitchViewModel.swift */,
 				A20000000000000000000007 /* PNGDocument.swift */,
+				A20000000000000000000011 /* SavedLibrary.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -190,6 +194,7 @@
 				A10000000000000000000005 /* ImageStitcher.swift in Sources */,
 				A10000000000000000000006 /* StitchViewModel.swift in Sources */,
 				A10000000000000000000007 /* PNGDocument.swift in Sources */,
+				A10000000000000000000009 /* SavedLibrary.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -204,6 +209,7 @@
 				A10000000000000000000015 /* ImageStitcher.swift in Sources */,
 				A10000000000000000000016 /* StitchViewModel.swift in Sources */,
 				A10000000000000000000017 /* PNGDocument.swift in Sources */,
+				A10000000000000000000019 /* SavedLibrary.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -330,6 +336,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = ScrollS;
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "ScrollS imports selected screenshots to stitch and export long images.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "ScrollS saves finished long screenshots to your photo library.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -357,6 +364,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = ScrollS;
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "ScrollS imports selected screenshots to stitch and export long images.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "ScrollS saves finished long screenshots to your photo library.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
